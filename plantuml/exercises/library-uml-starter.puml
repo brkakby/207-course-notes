@@ -27,19 +27,96 @@ abstract class Item {
   + getCatalogueNumber() : String
 }
 
-' TODO: add boxes for Book and DVD. What differs between them — a whole class,
-'       or just the value of a loan-period field?
+' Borrowing is NOT something every item can do: reference-only items cannot be
+' borrowed at all. So `borrow` does not belong on Item — it belongs on an
+' interface that only the items that support it realize.
+interface Borrowable {
+  + getLoanPeriodDays() : int
+  + isOnLoan() : boolean
+}
 
-' TODO: reference-only items cannot be borrowed at all. Decide how to say that
-'       in the diagram: a subclass, or an interface (e.g. "Borrowable") that
-'       only some items realize?
+' Book and DVD differ only in their loan period, so a single Item class with a
+' loanPeriodDays field would also be defensible. They are kept as separate
+' classes here because the catalogue already treats them as different kinds of
+' thing, and because each is a natural place to hang format-specific behaviour
+' later (page count, running time).
+class Book {
+  - author : String
+  + getLoanPeriodDays() : int
+}
 
-' TODO: add Member and Librarian. What do they have in common? Add the common
-'       supertype if you think one is warranted.
+class DVD {
+  - runningTimeMinutes : int
+  + getLoanPeriodDays() : int
+}
 
-' TODO: add whatever represents a hold, and connect it to the classes that need
-'       to know about it.
+' A reference-only item is an Item that simply does not realize Borrowable, so
+' there is no borrow operation to call on it. The cost of this choice: a
+' reference-only *book* cannot be expressed, because realization is fixed per
+' class. If that case matters, a `referenceOnly` flag on Item would be better.
+class ReferenceItem {
+}
 
-' TODO: add the arrows between all of your types.
+' Member and Librarian are both people the library knows by name, so the shared
+' state goes in a common supertype. The specification says nothing about how
+' librarians are identified, so only `name` is pulled up; the member number
+' stays on Member, where the specification actually puts it.
+abstract class Person {
+  - name : String
+  + getName() : String
+}
 
+class Member {
+  - memberNumber : String
+  - lateFee : double
+  + logIn(memberNumber : String) : boolean
+  + placeHold(item : Borrowable) : Hold
+  + getLateFee() : double
+}
+
+class Librarian {
+  + addItem(item : Item) : void
+  + waiveLateFee(member : Member) : void
+}
+
+' The catalogue is what librarians add items to, and what everyone searches to
+' find an item by its unique catalogue number.
+class Catalogue {
+  + addItem(item : Item) : void
+  + findByCatalogueNumber(catalogueNumber : String) : Item
+}
+
+' "Currently on loan" has to be recorded somewhere. A Loan object owns that
+' fact: it exists exactly while the item is out, and it is also the natural
+' place for the due date the loan period produces.
+class Loan {
+  - dueDate : LocalDate
+  + isOverdue() : boolean
+}
+
+' A hold is a request remembered on behalf of one member for one item.
+class Hold {
+  - placedOn : LocalDate
+}
+
+' --- Generalization: Book, DVD and ReferenceItem are all Items. ---
+Item <|-- Book
+Item <|-- DVD
+Item <|-- ReferenceItem
+
+' --- Realization: only Book and DVD can be borrowed. ---
+Borrowable <|.. Book
+Borrowable <|.. DVD
+
+' --- Generalization: both kinds of user are people. ---
+Person <|-- Member
+Person <|-- Librarian
+
+' --- Associations ---
+Catalogue "1" *-- "*" Item : contains >
+Loan "*" --> "1" Member : borrowed by >
+Loan "0..1" --> "1" Borrowable : of >
+Hold "*" --> "1" Member : placed by >
+Hold "*" --> "1" Borrowable : waiting on >
+Librarian ..> Catalogue : adds items to >
 @enduml
