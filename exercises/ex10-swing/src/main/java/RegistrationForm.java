@@ -1,4 +1,6 @@
+import java.awt.Dimension;
 import java.awt.FlowLayout;
+import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -31,15 +33,50 @@ public class RegistrationForm {
    *
    * @return the form's root panel
    */
+  /** The width every field label is given, so the text fields line up with each other. */
+  private static final int LABEL_WIDTH = 75;
+
+  /** The width of each text field, in columns. */
+  private static final int FIELD_COLUMNS = 12;
+
   public static JPanel buildForm() {
-    JPanel panel = new JPanel(new FlowLayout());
-    panel.add(new JLabel("First name:"));
-    panel.add(new JTextField(12));
-    panel.add(new JLabel("Last name:"));
-    panel.add(new JTextField(12));
-    panel.add(new JButton("Submit"));
-    panel.add(new JButton("Cancel"));
+    // The two labelled fields, stacked vertically: a BoxLayout on the Y axis puts
+    // each row below the previous one instead of beside it.
+    JPanel fields = new JPanel();
+    fields.setLayout(new BoxLayout(fields, BoxLayout.Y_AXIS));
+    fields.add(labelledField("First name:"));
+    fields.add(labelledField("Last name:"));
+
+    // The buttons, side by side and centred in their own row.
+    JPanel buttons = new JPanel(new FlowLayout(FlowLayout.CENTER));
+    buttons.add(new JButton("Submit"));
+    buttons.add(new JButton("Cancel"));
+
+    // The root panel stacks the fields above the buttons.
+    JPanel panel = new JPanel();
+    panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+    panel.add(fields);
+    panel.add(buttons);
     return panel;
+  }
+
+  /**
+   * Builds one row of the form: a label on the left and a text field beside it.
+   *
+   * <p>Every label is given the same width so that the text fields of all rows start
+   * at the same place.
+   *
+   * @param text the label's text
+   * @return a panel holding the label and its text field
+   */
+  private static JPanel labelledField(String text) {
+    JLabel label = new JLabel(text);
+    label.setPreferredSize(new Dimension(LABEL_WIDTH, label.getPreferredSize().height));
+
+    JPanel row = new JPanel(new FlowLayout(FlowLayout.LEFT));
+    row.add(label);
+    row.add(new JTextField(FIELD_COLUMNS));
+    return row;
   }
 
   /** Shows the form in a window so you can compare it with the target picture. */
